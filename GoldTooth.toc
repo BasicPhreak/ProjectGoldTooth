@@ -1,0 +1,11 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: Gold Tooth
+## Notes: Modular gold management suite for World of Warcraft: Forever.
+## Author: Sky_Stray
+## Version: 2.2.8
+## SavedVariables: GoldToothDB
+
+Core.lua
+UI.lua
+MinimapButton.lua

@@ -1,0 +1,9 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: Gold Tooth - Gold to Banker
+## Notes: Automatically mails excess gold to your banker alt above a reserve.
+## Author: Sky_Stray
+## Version: 2.2.8
+## Dependencies: GoldTooth
+
+GoldToBanker.lua

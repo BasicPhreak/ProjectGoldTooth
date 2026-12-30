@@ -1,0 +1,9 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: Gold Tooth - Guild Tithe
+## Notes: Tracks income and prompts to deposit a configurable guild tithe.
+## Author: Sky_Stray
+## Version: 2.2.8
+## Dependencies: GoldTooth
+
+GuildTithe.lua

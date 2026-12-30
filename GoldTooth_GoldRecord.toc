@@ -1,0 +1,10 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: Gold Tooth - Gold Record
+## Notes: Tracks all gold income and expenses with 24h, 7d, 30d, and All-Time reports.
+## Author: Sky_Stray
+## Version: 2.2.8
+## Dependencies: GoldTooth
+## SavedVariables: GoldTooth_GoldRecordDB
+
+GoldRecord.lua
