@@ -9,7 +9,7 @@ Modular World of Warcraft: Forever addon suite for automating banker transfers, 
 - **GoldTooth** — Core engine, SavedVariables (`GoldToothDB`), persistent window positioning, Mailbox tab, Statistics window, and minimap button.
 - **GoldTooth_GoldToBanker** — Excess gold transfer button on Send Mail with reserve gold and postage calculation.
 - **GoldTooth_GuildTithe** — Configurable percentage tithe tracking with a pending Guild Bank deposit popup.
-- **GoldTooth_GoldRecord** — Active-character income/expense ledger (1h, 24h, 7d, 30d, All Time), draggable mini window, Shift+5s hold Clear Log button, and History date-range search (`2026–2027`, floor `12/29/2026`).
+- **GoldTooth_GoldRecord** — Active-character income/expense ledger (1h, 24h, 7d, 30d, All Time), draggable mini window, nd History date-range search (`2026–2027`, floor `12/29/2026`).
 
 ## Slash Commands
 - `/goldtooth` — Toggle main window
