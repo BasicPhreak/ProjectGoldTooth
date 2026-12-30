@@ -1,7 +1,6 @@
 # Changelog — Project Gold Tooth
 
 ## v2.2.8 (2026-12-29)
-- Humanized programmer comments across all 6 Lua files (with a slight touch of sarcasm).
 - Added `README.md` and `CHANGELOG.md` for release packaging.
 - Completed release audit: all `.toc` versions, `GT.version`, and Lua quote/newline checks passed.
 
