@@ -189,8 +189,11 @@ end
 CreateMiniFrame = function()
     if miniFrame then return miniFrame end
     local mf = CreateFrame("Frame", "GoldToothGoldRecordMiniFrame", UIParent, "BackdropTemplate")
+    if not mf.SetBackdrop and BackdropTemplateMixin then
+        Mixin(mf, BackdropTemplateMixin)
+    end
     mf:SetSize(230, 72)
-    mf:SetFrameStrata("MEDIUM")
+    mf:SetFrameStrata("HIGH")
     mf:SetMovable(true); mf:EnableMouse(true); mf:RegisterForDrag("LeftButton"); mf:SetClampedToScreen(true)
     mf:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
     mf:SetBackdropColor(0.05, 0.05, 0.05, 1.0)
@@ -485,11 +488,15 @@ local function CreateReportFrame()
         end
     end)
 
-    local miniBtn = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    local miniBtn = CreateFrame("CheckButton", "GoldToothGoldRecordShowMiniCheck", f, "UICheckButtonTemplate")
+    miniBtn:SetSize(24, 24)
     miniBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -30)
-    miniBtn:SetChecked(GetDB().settings.showMiniFrame)
-    local miniLabel = miniBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    miniLabel:SetPoint("LEFT", miniBtn, "RIGHT", 2, 0); miniLabel:SetText("Show Mini Window")
+    miniBtn:SetFrameLevel((f:GetFrameLevel() or 1) + 10)
+    miniBtn:SetChecked(GetDB().settings.showMiniFrame and true or false)
+    local miniLabel = miniBtn.Text or _G[miniBtn:GetName() .. "Text"] or miniBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    miniLabel:ClearAllPoints()
+    miniLabel:SetPoint("LEFT", miniBtn, "RIGHT", 4, 0)
+    miniLabel:SetText("Show Mini Window")
     miniBtn:SetScript("OnClick", function(self)
         local en = self:GetChecked() and true or false
         GetDB().settings.showMiniFrame = en

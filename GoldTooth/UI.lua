@@ -72,7 +72,7 @@ GT.CreateBackdropFrame = CreateBackdropFrame
 function GT:CreateMainFrame()
     if self.MainFrame then return self.MainFrame end
 
-    local f = CreateWowWindow("GoldToothMainFrame", 400, 482, "Gold Tooth", "CENTER", "CENTER", 180, 20)
+    local f = CreateWowWindow("GoldToothMainFrame", 400, 482, GT.suiteTitle or "Gold Tooth", "CENTER", "CENTER", 180, 20)
 
     local container = CreateFrame("Frame", nil, f)
     container:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -36)
@@ -151,7 +151,7 @@ function GT:CreateMainFrame()
     buildText:SetPoint("RIGHT", f, "BOTTOMRIGHT", -16, 58)
     buildText:SetJustifyH("RIGHT")
     buildText:SetTextColor(0.68, 0.68, 0.68, 1)
-    local ver = GT.version or "2.6.4"
+    local ver = GT.version or "2.6.5"
     local rDate = GT.releaseDate or "2026-12-30"
     buildText:SetText(string.format("v%s  •  Last Build: %s", ver, rDate))
     f.BuildText = buildText

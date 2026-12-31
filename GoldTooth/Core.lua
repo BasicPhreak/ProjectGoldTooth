@@ -4,8 +4,11 @@
 local ADDON_NAME, ns = ...
 local GT = _G.GoldTooth or {}
 _G.GoldTooth = GT
-GT.version = "2.6.4"
+GT.version = "2.6.5"
 GT.releaseDate = "2026-12-30"
+local _, _, _, tocVersion = GetBuildInfo()
+GT.isMidnight = (tocVersion and tocVersion >= 120000) or false
+GT.suiteTitle = GT.isMidnight and "Gold Tooth: Midnight" or "Gold Tooth"
 GT.sections = GT.sections or {}
 GT.sectionOrder = GT.sectionOrder or {}
 
@@ -245,7 +248,7 @@ local function RegisterSettingsPanel()
     local panel = CreateFrame("Frame", "GoldToothSettingsPanel")
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Gold Tooth v" .. GT.version)
+    title:SetText((GT.suiteTitle or "Gold Tooth") .. " v" .. GT.version)
 
     local desc = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
