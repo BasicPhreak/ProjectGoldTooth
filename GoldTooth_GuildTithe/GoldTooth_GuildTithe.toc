@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Gold Tooth - Guild Tithe
+## Notes: Tracks a configurable percentage of income for guild bank tithe deposits.
+## Author: Clayton Quinnell
+## Version: 2.6.4
+## RequiredDeps: GoldTooth
+
+GuildTithe.lua

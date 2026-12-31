@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Gold Tooth - Gold to Banker
+## Notes: Auto-mails excess gold above reserve (minus postage) to your banker alt.
+## Author: Clayton Quinnell
+## Version: 2.6.4
+## RequiredDeps: GoldTooth
+
+GoldToBanker.lua

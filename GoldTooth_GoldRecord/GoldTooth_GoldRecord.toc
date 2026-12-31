@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Gold Tooth - Gold Record
+## Notes: Tracks character-only income and expenses with rolling windows, mini HUD, and History search.
+## Author: Clayton Quinnell
+## Version: 2.6.4
+## RequiredDeps: GoldTooth
+## SavedVariables: GoldTooth_GoldRecordDB
+
+GoldRecord.lua

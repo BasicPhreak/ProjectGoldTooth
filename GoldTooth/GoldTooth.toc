@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Gold Tooth
+## Notes: Modular gold management suite (Gold to Banker, Guild Tithe, Gold Record). Slash: /goldtooth
+## Author: Clayton Quinnell
+## Version: 2.6.4
+## SavedVariables: GoldToothDB
+
+Core.lua
+UI.lua
+MinimapButton.lua
