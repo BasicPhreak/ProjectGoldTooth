@@ -38,30 +38,14 @@ local function CreateWowWindow(name, width, height, titleText, defaultPoint, def
         end
     end)
     f:SetFrameStrata("DIALOG")
-    f:SetToplevel(true)
     f:SetClampedToScreen(true)
-    f:HookScript("OnMouseDown", function(self)
-        self:Raise()
-    end)
-    f:HookScript("OnShow", function(self)
-        self:Raise()
-    end)
-    if f.Bg and f.Bg.SetAlpha then
-        f.Bg:SetAlpha(1.0)
-    end
     f:Hide()
 
     if f.TitleText then
         f.TitleText:SetText(titleText)
     end
     if UISpecialFrames then
-        local exists = false
-        for _, existing in ipairs(UISpecialFrames) do
-            if existing == name then exists = true; break end
-        end
-        if not exists then
-            table.insert(UISpecialFrames, name)
-        end
+        table.insert(UISpecialFrames, name)
     end
     return f
 end
@@ -72,7 +56,7 @@ GT.CreateBackdropFrame = CreateBackdropFrame
 function GT:CreateMainFrame()
     if self.MainFrame then return self.MainFrame end
 
-    local f = CreateWowWindow("GoldToothMainFrame", 400, 482, GT.suiteTitle or "Gold Tooth", "CENTER", "CENTER", 180, 20)
+    local f = CreateWowWindow("GoldToothMainFrame", 400, 482, "Gold Tooth", "CENTER", "CENTER", 180, 20)
 
     local container = CreateFrame("Frame", nil, f)
     container:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -36)
@@ -151,8 +135,8 @@ function GT:CreateMainFrame()
     buildText:SetPoint("RIGHT", f, "BOTTOMRIGHT", -16, 58)
     buildText:SetJustifyH("RIGHT")
     buildText:SetTextColor(0.68, 0.68, 0.68, 1)
-    local ver = GT.version or "2.6.5"
-    local rDate = GT.releaseDate or "2026-12-30"
+    local ver = GT.version or "2.6.6"
+    local rDate = GT.releaseDate or "2027-01-01"
     buildText:SetText(string.format("v%s  •  Last Build: %s", ver, rDate))
     f.BuildText = buildText
 
@@ -273,7 +257,7 @@ end
 function GT:CreateStatsFrame()
     if self.StatsFrame then return self.StatsFrame end
 
-    local f = CreateWowWindow("GoldToothStatsFrame", 460, 410, "Gold Tooth - Statistics", "CENTER", "CENTER", 0, 0)
+    local f = CreateWowWindow("GoldToothStatsFrame", 460, 410, "Gold Tooth — Statistics", "CENTER", "CENTER", 0, 0)
     f.Cards = {}
 
     local defs = {
@@ -297,7 +281,7 @@ function GT:CreateStatsFrame()
                 tile = true, tileSize = 16, edgeSize = 14,
                 insets = { left = 3, right = 3, top = 3, bottom = 3 },
             })
-            card:SetBackdropColor(0.08, 0.06, 0.04, 1.0)
+            card:SetBackdropColor(0.08, 0.06, 0.04, 0.85)
             card:SetBackdropBorderColor(d.hold and 0.85 or 0.55, d.hold and 0.68 or 0.44, 0.25, d.hold and 1.0 or 0.9)
         end
 
@@ -363,7 +347,7 @@ function GT:CreateStatsFrame()
             holdBtn:SetScript("OnMouseUp", function()
                 if holding then
                     ResetHold()
-                    GT:ShowError("Released early - All Time statistics were NOT cleared.")
+                    GT:ShowError("Released early — All Time statistics were NOT cleared.")
                 end
             end)
             holdBtn:SetScript("OnLeave", function() if holding then ResetHold() end end)
@@ -424,7 +408,7 @@ function GT:ToggleStatsFrame()
     if f:IsShown() then
         f:Hide()
     else
-        self:RestoreWindowPosition("GoldToothStatsFrame", f, "CENTER", "CENTER", 0, 0, self.MainFrame)
+        self:RestoreWindowPosition("GoldToothStatsFrame", f, "CENTER", "CENTER", 0, 0)
         self:RefreshStatsUI()
         f:Show()
     end
@@ -446,7 +430,8 @@ function GT:AttachMailboxTab()
     else
         tab:SetPoint("TOPLEFT", MailFrame, "BOTTOMLEFT", 10, 2)
     end
-    PanelTemplates_TabResize(tab, 0)
+    if PanelTemplates_TabResize then PanelTemplates_TabResize(tab, 0) end
+    if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(MailFrame, tabIndex) end
     tab:SetScript("OnClick", function() GT:ToggleMainFrame() end)
     self.MailTab = tab
 end

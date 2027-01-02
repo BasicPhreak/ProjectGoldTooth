@@ -42,10 +42,6 @@ local function GetTitheDB()
     return t
 end
 
-local function ClampPct(val)
-    return math.max(0, math.min(100, math.floor((tonumber(val) or 0) + 0.5)))
-end
-
 local function GetEffectivePercent(sourceKey)
     local t = GetTitheDB()
     if t.lockAll then
@@ -101,15 +97,8 @@ function GT:OpenTitheOptionsWindow()
     local t = GetTitheDB()
     if not optionsFrame then
         optionsFrame = GT.CreateWowWindow("GoldToothTitheOptionsFrame", 370, 462, "Deposit Tithe Options", "CENTER", "CENTER", 0, 0)
-        optionsFrame:SetFrameStrata("DIALOG")
+        optionsFrame:SetFrameStrata("HIGH")
         optionsFrame:SetToplevel(true)
-        optionsFrame:SetFrameLevel(math.max(100, (optionsFrame:GetFrameLevel() or 0) + 50))
-        optionsFrame:HookScript("OnMouseDown", function(self) self:Raise() end)
-        optionsFrame:HookScript("OnShow", function(self)
-            self:SetFrameStrata("DIALOG")
-            self:SetFrameLevel(math.max(100, (GT.MainFrame and GT.MainFrame:GetFrameLevel() or 0) + 50))
-            self:Raise()
-        end)
         optionsFrame.sourceSliders = {}
 
         local desc = optionsFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -120,8 +109,6 @@ function GT:OpenTitheOptionsWindow()
 
         -- master slider box
         local masterPanel = GT.CreateBackdropFrame("GoldToothTitheMasterPanel", optionsFrame)
-        masterPanel:EnableMouse(true)
-        masterPanel:SetScript("OnMouseDown", function() optionsFrame:Raise() end)
         masterPanel:SetPoint("TOPLEFT", optionsFrame, "TOPLEFT", 16, -62)
         masterPanel:SetPoint("TOPRIGHT", optionsFrame, "TOPRIGHT", -16, -62)
         masterPanel:SetHeight(82)
@@ -132,7 +119,7 @@ function GT:OpenTitheOptionsWindow()
                 tile = true, tileSize = 16, edgeSize = 14,
                 insets = { left = 3, right = 3, top = 3, bottom = 3 },
             })
-            masterPanel:SetBackdropColor(0.10, 0.08, 0.05, 1.0)
+            masterPanel:SetBackdropColor(0.10, 0.08, 0.05, 0.85)
             masterPanel:SetBackdropBorderColor(0.85, 0.68, 0.25, 0.95)
         end
 
@@ -151,7 +138,7 @@ function GT:OpenTitheOptionsWindow()
         local function UpdateSliderStates()
             local dbT = GetTitheDB()
             local locked = dbT.lockAll and true or false
-            local mVal = ClampPct(dbT.masterPercent)
+            local mVal = math.max(0, math.min(100, math.floor((tonumber(dbT.masterPercent) or 0) + 0.5)))
 
             lockChk:SetChecked(locked)
             masterValLbl:SetText(string.format("%d%%", mVal))
@@ -160,7 +147,7 @@ function GT:OpenTitheOptionsWindow()
             end
 
             for _, entry in ipairs(optionsFrame.sourceSliders) do
-                local sVal = locked and mVal or ClampPct(dbT.sourcePercents[entry.key])
+                local sVal = locked and mVal or math.max(0, math.min(100, math.floor((tonumber(dbT.sourcePercents[entry.key]) or 0) + 0.5)))
                 if entry.slider:GetValue() ~= sVal then
                     entry.slider:SetValue(sVal)
                 end
@@ -201,7 +188,7 @@ function GT:OpenTitheOptionsWindow()
             local dbT = GetTitheDB()
             dbT.lockAll = self:GetChecked() and true or false
             if dbT.lockAll then
-                local mVal = ClampPct(dbT.masterPercent)
+                local mVal = math.max(0, math.min(100, math.floor((tonumber(dbT.masterPercent) or 0) + 0.5)))
                 for _, src in ipairs(INCOME_SOURCES) do
                     dbT.sourcePercents[src.key] = mVal
                 end
@@ -249,35 +236,18 @@ function GT:OpenTitheOptionsWindow()
         optionsFrame.UpdateSliderStates = UpdateSliderStates
     end
 
-    GT:RestoreWindowPosition("GoldToothTitheOptionsFrame", optionsFrame, "CENTER", "CENTER", 0, 0, GT.MainFrame)
+    GT:RestoreWindowPosition("GoldToothTitheOptionsFrame", optionsFrame, "CENTER", "CENTER", 0, 0)
     optionsFrame.UpdateSliderStates()
-    optionsFrame:SetFrameStrata("DIALOG")
-    optionsFrame:SetFrameLevel(math.max(100, (GT.MainFrame and GT.MainFrame:GetFrameLevel() or 0) + 50))
     optionsFrame:Show()
-    optionsFrame:Raise()
-end
-
-function GT:ToggleTitheOptionsWindow()
-    if optionsFrame and optionsFrame:IsShown() then
-        optionsFrame:Hide()
-    else
-        GT:OpenTitheOptionsWindow()
-    end
+    if optionsFrame.Raise then optionsFrame:Raise() end
 end
 
 function GT:OpenGuildTithePopup()
     local t = GetTitheDB()
     if not popupFrame then
         popupFrame = GT.CreateWowWindow("GoldToothGuildTithePopup", 340, 155, "Guild Tithe Deposit", "CENTER", "CENTER", 0, 0)
-        popupFrame:SetFrameStrata("DIALOG")
+        popupFrame:SetFrameStrata("HIGH")
         popupFrame:SetToplevel(true)
-        popupFrame:SetFrameLevel(math.max(120, (popupFrame:GetFrameLevel() or 0) + 60))
-        popupFrame:HookScript("OnMouseDown", function(self) self:Raise() end)
-        popupFrame:HookScript("OnShow", function(self)
-            self:SetFrameStrata("DIALOG")
-            self:SetFrameLevel(math.max(120, (GT.MainFrame and GT.MainFrame:GetFrameLevel() or 0) + 60))
-            self:Raise()
-        end)
         popupFrame.text = popupFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         popupFrame.text:SetPoint("TOP", popupFrame, "TOP", 0, -40)
         popupFrame.text:SetWidth(300)
@@ -288,11 +258,12 @@ function GT:OpenGuildTithePopup()
         submitBtn:SetPoint("BOTTOMLEFT", popupFrame, "BOTTOMLEFT", 18, 16)
         submitBtn:SetText("Submit")
         submitBtn:SetScript("OnClick", function()
-            local amt = math.floor(tonumber(t.pendingCopper) or 0)
+            local dbT = GetTitheDB()
+            local amt = math.floor(tonumber(dbT.pendingCopper) or 0)
             if amt > 0 and DepositGuildBankMoney then
                 DepositGuildBankMoney(amt)
                 GT:RecordStat("tithe", amt)
-                t.pendingCopper = 0
+                dbT.pendingCopper = 0
                 GT:RefreshTitheUI()
                 GT:ShowInfo("Deposited " .. GT:FormatCoinString(amt) .. " guild tithe.")
             end
@@ -304,7 +275,8 @@ function GT:OpenGuildTithePopup()
         optsBtn:SetPoint("LEFT", submitBtn, "RIGHT", 14, 0)
         optsBtn:SetText("Options")
         optsBtn:SetScript("OnClick", function()
-            GT:ToggleTitheOptionsWindow()
+            popupFrame:Hide()
+            GT:OpenTitheOptionsWindow()
         end)
 
         local cancelBtn = CreateFrame("Button", nil, popupFrame, "UIPanelButtonTemplate")
@@ -316,10 +288,7 @@ function GT:OpenGuildTithePopup()
 
     GT:RestoreWindowPosition("GoldToothGuildTithePopup", popupFrame, "CENTER", "CENTER", 0, 0)
     popupFrame.text:SetText("Pending Guild Tithe:\n\n" .. GT:FormatCoinString(t.pendingCopper or 0))
-    popupFrame:SetFrameStrata("DIALOG")
-    popupFrame:SetFrameLevel(math.max(120, (GT.MainFrame and GT.MainFrame:GetFrameLevel() or 0) + 60))
     popupFrame:Show()
-    popupFrame:Raise()
 end
 
 local function BuildTitheSection(body)
@@ -355,7 +324,7 @@ local function BuildTitheSection(body)
     optsBtn:SetSize(90, 22)
     optsBtn:SetPoint("LEFT", pctBox, "RIGHT", 12, 0)
     optsBtn:SetText("Options")
-    optsBtn:SetScript("OnClick", function() GT:ToggleTitheOptionsWindow() end)
+    optsBtn:SetScript("OnClick", function() GT:OpenTitheOptionsWindow() end)
 
     local pendingLbl = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     pendingLbl:SetPoint("TOPLEFT", pctLbl, "BOTTOMLEFT", 0, -14)

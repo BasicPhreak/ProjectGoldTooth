@@ -34,7 +34,7 @@ function GT:SendGoldToBanker()
 
     local b = GetBankerDB()
     local keepCopper = math.floor((tonumber(b.keepGold) or 0) * 10000)
-    local postage = GetSendMailPrice() or 30
+    local postage = (GetSendMailPrice and GetSendMailPrice()) or 30
     local current = GetMoney() or 0
     local excess = current - keepCopper - postage
 
@@ -85,9 +85,6 @@ local function BuildBankerSection(body)
     lastBox:SetText(b.lastName or "")
     lastBox:SetScript("OnTextChanged", function(self) b.lastName = self:GetText() end)
 
-    firstBox:SetScript("OnTabPressed", function() lastBox:SetFocus() end)
-    lastBox:SetScript("OnTabPressed", function() firstBox:SetFocus() end)
-
     local keepLbl = body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     keepLbl:SetPoint("TOPLEFT", firstBox, "BOTTOMLEFT", -4, -10)
     keepLbl:SetText("Keep Reserve (Gold):")
@@ -101,6 +98,10 @@ local function BuildBankerSection(body)
     keepBox:SetScript("OnTextChanged", function(self)
         b.keepGold = tonumber(self:GetText()) or 0
     end)
+
+    firstBox:SetScript("OnTabPressed", function() lastBox:SetFocus() end)
+    lastBox:SetScript("OnTabPressed", function() keepBox:SetFocus() end)
+    keepBox:SetScript("OnTabPressed", function() firstBox:SetFocus() end)
 
     local sendNow = CreateFrame("Button", nil, body, "UIPanelButtonTemplate")
     sendNow:SetSize(120, 22)

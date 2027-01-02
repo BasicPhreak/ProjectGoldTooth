@@ -25,9 +25,14 @@ local function GetDB()
     return GoldTooth_GoldRecordDB
 end
 
+local function SafeTrim(str)
+    if type(str) ~= "string" then return "" end
+    return str:match("^%s*(.-)%s*$") or ""
+end
+
 local function GetPlayerKey()
-    local name = UnitName("player") or "Unknown"
-    local realm = GetRealmName() or "Realm"
+    local name = UnitName and UnitName("player") or "Unknown"
+    local realm = GetRealmName and GetRealmName() or "Realm"
     return tostring(name) .. "-" .. tostring(realm)
 end
 
@@ -77,7 +82,7 @@ local function GetSelectedPeriodInfo()
 end
 
 local activeContext = "Other"
-local lastMoney = nil
+local lastMoney = 0
 local reportFrame, miniFrame, dateSearchFrame
 local CreateMiniFrame, CreateHistoryFrame
 
@@ -121,10 +126,6 @@ tracker:SetScript("OnEvent", function(_, event)
         return
     elseif event == "PLAYER_MONEY" then
         local current = GetMoney() or 0
-        if lastMoney == nil then
-            lastMoney = current
-            return
-        end
         local delta = current - lastMoney
         lastMoney = current
         if delta ~= 0 then RecordDelta(delta) end
@@ -157,7 +158,7 @@ local function ComputeSummary(windowSeconds)
     local income, expense = 0, 0
     local bySource = {}
     for _, e in ipairs(GetDB().entries) do
-        if e.char == playerKey and e.ts >= cutoff then
+        if ((GoldTooth and GoldTooth.CharKeysMatch and GoldTooth.CharKeysMatch(e.char, playerKey)) or e.char == playerKey) and e.ts >= cutoff then
             if e.amount > 0 then income = income + e.amount
             else expense = expense + math.abs(e.amount) end
             bySource[e.source] = (bySource[e.source] or 0) + e.amount
@@ -176,7 +177,7 @@ local function ComputeSummaryRange(startTs, endTs)
     local income, expense, count = 0, 0, 0
     local bySource = {}
     for _, e in ipairs(GetDB().entries) do
-        if e.char == playerKey and e.ts >= startTs and e.ts <= endTs then
+        if ((GoldTooth and GoldTooth.CharKeysMatch and GoldTooth.CharKeysMatch(e.char, playerKey)) or e.char == playerKey) and e.ts >= startTs and e.ts <= endTs then
             count = count + 1
             if e.amount > 0 then income = income + e.amount
             else expense = expense + math.abs(e.amount) end
@@ -189,14 +190,11 @@ end
 CreateMiniFrame = function()
     if miniFrame then return miniFrame end
     local mf = CreateFrame("Frame", "GoldToothGoldRecordMiniFrame", UIParent, "BackdropTemplate")
-    if not mf.SetBackdrop and BackdropTemplateMixin then
-        Mixin(mf, BackdropTemplateMixin)
-    end
     mf:SetSize(230, 72)
-    mf:SetFrameStrata("HIGH")
+    mf:SetFrameStrata("MEDIUM")
     mf:SetMovable(true); mf:EnableMouse(true); mf:RegisterForDrag("LeftButton"); mf:SetClampedToScreen(true)
     mf:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-    mf:SetBackdropColor(0.05, 0.05, 0.05, 1.0)
+    mf:SetBackdropColor(0.05, 0.05, 0.05, 0.85)
     mf:SetBackdropBorderColor(0.8, 0.65, 0.1, 0.8)
     local p = GetDB().settings.miniPoint
     mf:SetPoint(p[1] or "CENTER", UIParent, p[3] or "CENTER", p[4] or 0, p[5] or -180)
@@ -252,43 +250,14 @@ CreateHistoryFrame = function()
     if dateSearchFrame then return dateSearchFrame end
     local f = CreateFrame("Frame", "GoldToothGoldRecordHistoryFrame", UIParent, "BasicFrameTemplateWithInset")
     f:SetSize(440, 340); f:SetFrameStrata("DIALOG"); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
-    f:SetToplevel(true)
-    if f.Bg and f.Bg.SetAlpha then f.Bg:SetAlpha(1.0) end
-    if GT and GT.RestoreWindowPosition then
-        GT:RestoreWindowPosition("GoldToothGoldRecordHistoryFrame", f, "CENTER", "CENTER", 260, 0, GT.MainFrame)
-    else
-        local p = GetDB().settings.dateSearchPoint or { "CENTER", "UIParent", "CENTER", 260, 0 }
-        f:SetPoint(p[1] or "CENTER", UIParent, p[3] or "CENTER", p[4] or 260, p[5] or 0)
-    end
+    local p = GetDB().settings.dateSearchPoint or { "CENTER", "UIParent", "CENTER", 260, 0 }
+    f:SetPoint(p[1] or "CENTER", UIParent, p[3] or "CENTER", p[4] or 260, p[5] or 0)
     f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local pt, _, rp, x, y = self:GetPoint()
-        GetDB().settings.dateSearchPoint = { pt, "UIParent", rp, x, y }
-        if GT and GT.SaveWindowPosition then GT:SaveWindowPosition("GoldToothGoldRecordHistoryFrame", self) end
-    end)
-    f:HookScript("OnHide", function(self)
-        local pt, _, rp, x, y = self:GetPoint()
-        GetDB().settings.dateSearchPoint = { pt, "UIParent", rp, x, y }
-        if GT and GT.SaveWindowPosition then GT:SaveWindowPosition("GoldToothGoldRecordHistoryFrame", self) end
-    end)
-    f:HookScript("OnMouseDown", function(self) self:Raise() end)
-    f:HookScript("OnShow", function(self)
-        if GT and GT.RestoreWindowPosition then
-            GT:RestoreWindowPosition("GoldToothGoldRecordHistoryFrame", self, "CENTER", "CENTER", 260, 0, GT.MainFrame)
-        end
-        self:Raise()
-    end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); local pt, _, rp, x, y = self:GetPoint(); GetDB().settings.dateSearchPoint = { pt, "UIParent", rp, x, y } end)
     f.TitleText:SetText("Gold Tooth - History Search")
 
     if UISpecialFrames then
-        local exists = false
-        for _, existing in ipairs(UISpecialFrames) do
-            if existing == "GoldToothGoldRecordHistoryFrame" then exists = true; break end
-        end
-        if not exists then
-            table.insert(UISpecialFrames, "GoldToothGoldRecordHistoryFrame")
-        end
+        table.insert(UISpecialFrames, "GoldToothGoldRecordHistoryFrame")
     end
 
     local selYear, selMonth, selDay = 2026, 12, 29
@@ -430,34 +399,10 @@ local function CreateReportFrame()
     if reportFrame then return reportFrame end
     local f = CreateFrame("Frame", "GoldToothGoldRecordFrame", UIParent, "BasicFrameTemplateWithInset")
     f:SetSize(460, 445); f:SetFrameStrata("DIALOG"); f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton"); f:SetClampedToScreen(true)
-    f:SetToplevel(true)
-    if f.Bg and f.Bg.SetAlpha then f.Bg:SetAlpha(1.0) end
-    if GT and GT.RestoreWindowPosition then
-        GT:RestoreWindowPosition("GoldToothGoldRecordFrame", f, "CENTER", "CENTER", 0, 0, GT.MainFrame)
-    else
-        local p = GetDB().settings.point
-        f:SetPoint(p[1] or "CENTER", UIParent, p[3] or "CENTER", p[4] or 0, p[5] or 0)
-    end
+    local p = GetDB().settings.point
+    f:SetPoint(p[1] or "CENTER", UIParent, p[3] or "CENTER", p[4] or 0, p[5] or 0)
     f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local pt, _, rp, x, y = self:GetPoint()
-        GetDB().settings.point = { pt, "UIParent", rp, x, y }
-        if GT and GT.SaveWindowPosition then GT:SaveWindowPosition("GoldToothGoldRecordFrame", self) end
-    end)
-    f:HookScript("OnHide", function(self)
-        self:StopMovingOrSizing()
-        local pt, _, rp, x, y = self:GetPoint()
-        GetDB().settings.point = { pt, "UIParent", rp, x, y }
-        if GT and GT.SaveWindowPosition then GT:SaveWindowPosition("GoldToothGoldRecordFrame", self) end
-    end)
-    f:HookScript("OnMouseDown", function(self) self:Raise() end)
-    f:HookScript("OnShow", function(self)
-        if GT and GT.RestoreWindowPosition then
-            GT:RestoreWindowPosition("GoldToothGoldRecordFrame", self, "CENTER", "CENTER", 0, 0, GT.MainFrame)
-        end
-        self:Raise()
-    end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); local pt, _, rp, x, y = self:GetPoint(); GetDB().settings.point = { pt, "UIParent", rp, x, y } end)
     f.TitleText:SetText("Gold Tooth - Gold Record")
 
     if UISpecialFrames then
@@ -480,7 +425,10 @@ local function CreateReportFrame()
         end)
     end
 
-    -- stop dragging if combat starts
+    -- stop dragging if combat starts or the window gets hidden
+    f:HookScript("OnHide", function(self)
+        self:StopMovingOrSizing()
+    end)
     f:RegisterEvent("PLAYER_REGEN_DISABLED")
     f:SetScript("OnEvent", function(self, event)
         if event == "PLAYER_REGEN_DISABLED" then
@@ -488,15 +436,11 @@ local function CreateReportFrame()
         end
     end)
 
-    local miniBtn = CreateFrame("CheckButton", "GoldToothGoldRecordShowMiniCheck", f, "UICheckButtonTemplate")
-    miniBtn:SetSize(24, 24)
+    local miniBtn = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
     miniBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -30)
-    miniBtn:SetFrameLevel((f:GetFrameLevel() or 1) + 10)
-    miniBtn:SetChecked(GetDB().settings.showMiniFrame and true or false)
-    local miniLabel = miniBtn.Text or _G[miniBtn:GetName() .. "Text"] or miniBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    miniLabel:ClearAllPoints()
-    miniLabel:SetPoint("LEFT", miniBtn, "RIGHT", 4, 0)
-    miniLabel:SetText("Show Mini Window")
+    miniBtn:SetChecked(GetDB().settings.showMiniFrame)
+    local miniLabel = miniBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    miniLabel:SetPoint("LEFT", miniBtn, "RIGHT", 2, 0); miniLabel:SetText("Show Mini Window")
     miniBtn:SetScript("OnClick", function(self)
         local en = self:GetChecked() and true or false
         GetDB().settings.showMiniFrame = en

@@ -4,11 +4,8 @@
 local ADDON_NAME, ns = ...
 local GT = _G.GoldTooth or {}
 _G.GoldTooth = GT
-GT.version = "2.6.5"
-GT.releaseDate = "2026-12-30"
-local _, _, _, tocVersion = GetBuildInfo()
-GT.isMidnight = (tocVersion and tocVersion >= 120000) or false
-GT.suiteTitle = GT.isMidnight and "Gold Tooth: Midnight" or "Gold Tooth"
+GT.version = "2.6.6"
+GT.releaseDate = "2027-01-01"
 GT.sections = GT.sections or {}
 GT.sectionOrder = GT.sectionOrder or {}
 
@@ -141,7 +138,9 @@ function GT:FormatCoinString(copper)
 end
 
 function GT:ShowError(msg)
-    UIErrorsFrame:AddMessage(tostring(msg), 1.0, 0.25, 0.25, 1.0)
+    if UIErrorsFrame and UIErrorsFrame.AddMessage then
+        UIErrorsFrame:AddMessage(tostring(msg), 1.0, 0.25, 0.25, 1.0)
+    end
     print("|cffffd100Gold Tooth:|r |cffff5555" .. tostring(msg) .. "|r")
 end
 
@@ -185,7 +184,8 @@ function GT:GetStats(periodKey)
         end
         local cutoff = now - window
         for _, e in ipairs(db.stats.events) do
-            if e.ts and e.ts >= cutoff then
+            local ts = (GT.Events and GT.Events.GetTimestamp and GT.Events.GetTimestamp(e)) or e.ts or e.t or 0
+            if ts > 0 and ts >= cutoff then
                 if e.kind == "banker" then
                     banker = banker + (e.amount or 0)
                 elseif e.kind == "tithe" then
@@ -220,7 +220,8 @@ function GT:ClearStats(periodKey)
         local cutoff = now - window
         local kept = {}
         for _, e in ipairs(db.stats.events) do
-            if e.ts and e.ts < cutoff then
+            local ts = (GT.Events and GT.Events.GetTimestamp and GT.Events.GetTimestamp(e)) or e.ts or e.t or 0
+            if ts > 0 and ts < cutoff then
                 table.insert(kept, e)
             end
         end
@@ -248,7 +249,7 @@ local function RegisterSettingsPanel()
     local panel = CreateFrame("Frame", "GoldToothSettingsPanel")
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText((GT.suiteTitle or "Gold Tooth") .. " v" .. GT.version)
+    title:SetText("Gold Tooth v" .. GT.version)
 
     local desc = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     desc:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
@@ -266,6 +267,39 @@ local function RegisterSettingsPanel()
 
     local category = Settings.RegisterCanvasLayoutCategory(panel, "Gold Tooth")
     Settings.RegisterAddOnCategory(category)
+end
+
+function GT:HandleStagingCommand(rest)
+    local st = GT.Staging or (GoldTooth and GoldTooth.Staging)
+    if not st then
+        GT:ShowError("GoldTooth.Staging module is not loaded.")
+        return
+    end
+    local sub = (rest or ""):match("^%s*(%S*)%s*$"):lower()
+    if sub == "" or sub == "status" then
+        local buckets = (GoldToothDB and GoldToothDB.staging and GoldToothDB.staging.buckets) or {}
+        print(string.format(
+            "GoldTooth Staging: %s | snapshots=%d | heartbeat=%d",
+            st.IsEnabled() and "ON" or "OFF",
+            #(buckets.snapshots or {}),
+            #(buckets.heartbeat or {})
+        ))
+    elseif sub == "on" then
+        st.SetEnabled(true)
+        print("GoldTooth Staging: ON")
+    elseif sub == "off" then
+        st.SetEnabled(false)
+        print("GoldTooth Staging: OFF")
+    elseif sub == "snap" then
+        print("GoldTooth Staging snapshot:", tostring(st.ProbeSnapshot()))
+    elseif sub == "hb" then
+        print("GoldTooth Staging heartbeat:", tostring(st.ProbeHeartbeat()))
+    elseif sub == "clear" then
+        st.ClearBucket()
+        print("GoldTooth Staging: buckets cleared.")
+    else
+        print("Usage: /goldtooth staging [status|on|off|snap|hb|clear]")
+    end
 end
 
 SLASH_GOLDTOOTH1 = "/goldtooth"
@@ -299,6 +333,9 @@ SlashCmdList["GOLDTOOTH"] = function(msg)
         end
     elseif cmd == "resetpos" then
         GT:ResetAllWindowPositions()
+    elseif cmd == "staging" or cmd:match("^staging%s+") then
+        local rest = cmd:match("^staging%s*(.-)%s*$") or ""
+        GT:HandleStagingCommand(rest)
     elseif cmd == "help" then
         GT:ShowInfo("Commands:")
         print("  /goldtooth - Toggle main window")
@@ -308,6 +345,7 @@ SlashCmdList["GOLDTOOTH"] = function(msg)
         print("  /goldtooth record - Toggle Gold Record window")
         print("  /goldtooth history - Toggle Gold Record History search window")
         print("  /goldtooth resetpos - Reset all saved window positions")
+        print("  /goldtooth staging [status|on|off|snap|hb|clear] - Staging controls")
         print("  /goldtooth help - Show this help list")
     else
         if GT.ToggleMainFrame then GT:ToggleMainFrame() end
@@ -319,7 +357,10 @@ loader:RegisterEvent("ADDON_LOADED")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON_NAME then
-        EnsureDB()
+        local db = EnsureDB()
+        if GT.Events and GT.Events.MigrateTimestamps then
+            GT.Events.MigrateTimestamps(db, false)
+        end
     elseif event == "PLAYER_LOGIN" then
         EnsureDB()
         if GT.InitUI then GT:InitUI() end
